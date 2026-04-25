@@ -1,0 +1,70 @@
+buildscript {
+    ext {
+        buildToolsVersion = findProperty('android.buildToolsVersion') ?: '31.0.0'
+        minSdkVersion = Integer.parseInt(findProperty('android.minSdkVersion') ?: '21')
+        compileSdkVersion = Integer.parseInt(findProperty('android.compileSdkVersion') ?: '31')
+        targetSdkVersion = Integer.parseInt(findProperty('android.targetSdkVersion') ?: '31')
+        kotlinVersion = findProperty('android.kotlinVersion') ?: '1.6.10'
+        frescoVersion = findProperty('expo.frescoVersion') ?: '2.5.0'
+
+        if (System.properties['os.arch'] == 'aarch64') {
+            ndkVersion = '24.0.8215888'
+        } else {
+            ndkVersion = '21.4.7075529'
+        }
+    }
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath('com.android.tools.build:gradle:7.1.1')
+        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlinVersion")
+        classpath('de.undercouch:gradle-download-task:5.0.1')
+    }
+}
+
+def REACT_NATIVE_VERSION = new File(
+    ['node', '--print', "JSON.parse(require('fs').readFileSync(require.resolve('react-native/package.json'), 'utf-8')).version"]
+        .execute(null, rootDir)
+        .text
+        .trim()
+)
+
+allprojects {
+    configurations.all {
+        resolutionStrategy {
+            force "com.facebook.react:react-native:" + REACT_NATIVE_VERSION
+        }
+    }
+
+    repositories {
+        mavenLocal()
+        maven {
+            url(new File(
+                ['node', '--print', "require.resolve('react-native/package.json')"]
+                    .execute(null, rootDir)
+                    .text
+                    .trim(),
+                '../android'
+            ))
+        }
+        maven {
+            url(new File(
+                ['node', '--print', "require.resolve('jsc-android/package.json')"]
+                    .execute(null, rootDir)
+                    .text
+                    .trim(),
+                '../dist'
+            ))
+        }
+
+        google()
+        mavenCentral {
+            content {
+                excludeGroup 'com.facebook.react'
+            }
+        }
+        maven { url 'https://www.jitpack.io' }
+    }
+}
